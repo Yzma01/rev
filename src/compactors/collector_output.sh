@@ -10,8 +10,12 @@ compact_collector_outputs() {
     local name
     name="$(basename "$input")"
 
+    # Archivos del pipeline interno — nunca compactar ni incluir como collector output
     case "$name" in
-      structure.txt|structure.compact.txt|techs.txt|files_changed.txt|*.compact.txt)
+      structure.txt|structure.compact.txt|\
+      techs.txt|files_changed.txt|\
+      raw_output.txt|report.txt|\
+      *.compact.txt)
         continue
         ;;
     esac

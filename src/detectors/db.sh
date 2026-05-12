@@ -6,11 +6,10 @@ detect_db_techs() {
 
   if find . -name "*.sql" -print -quit | grep -q .; then
     techs+=("sql")
-  fi
-
-  if find . -iname "*migration*" -print -quit | grep -q .; then
+  elif find . -iname "*migration*" -print -quit | grep -q .; then
+    # Solo agrega si no fue agregado ya por la rama de *.sql
     techs+=("sql")
   fi
 
-  printf "%s\n" "${techs[@]}" | sort -u
+  printf "%s\n" "${techs[@]}"
 }

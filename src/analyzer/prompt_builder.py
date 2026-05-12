@@ -11,12 +11,15 @@ SCOPE_MEMORY_FILES = {
     "db": "db.md",
 }
 
-
 SKIP_COLLECTOR_FILES = {
     "techs.txt",
     "files_changed.txt",
     "structure.txt",
     "structure.compact.txt",
+    # Salidas internas del pipeline — no son collector outputs
+    "raw_output.txt",
+    "context.md",
+    "report.md",
 }
 
 
@@ -36,10 +39,8 @@ def section(title: str, content: str) -> str:
 def compact_path_for(cache_dir: Path, name: str) -> Path:
     if name.endswith(".txt"):
         return cache_dir / name.replace(".txt", ".compact.txt")
-
     if name.endswith(".patch"):
         return cache_dir / name.replace(".patch", ".compact.patch")
-
     return cache_dir / name
 
 
@@ -54,18 +55,20 @@ def read_prefer_compact(cache_dir: Path, name: str) -> str:
 
 
 def collector_outputs(cache_dir: Path) -> list[Path]:
+    # Archivos internos del pipeline que nunca deben incluirse como collector output
+    skip_compact = {
+        "structure.compact.txt",
+        "techs.compact.txt",
+        "files_changed.compact.txt",
+        "raw_output.compact.txt",
+        "context.compact.txt",
+        "report.compact.txt",
+    }
+
     compact_files = sorted(cache_dir.glob("*.compact.txt"))
 
     if compact_files:
-        return [
-            file
-            for file in compact_files
-            if file.name not in {
-                "structure.compact.txt",
-                "techs.compact.txt",
-                "files_changed.compact.txt",
-            }
-        ]
+        return [file for file in compact_files if file.name not in skip_compact]
 
     return [
         file
@@ -78,7 +81,14 @@ def build_context(rev_root: Path, project: str, scope: str) -> str:
     data_dir = rev_root / "data"
     cache_dir = data_dir / "cache" / project / scope
 
-    prompt_template = read_file(rev_root / "prompts" / "review.md")
+    # Ruta corregida: el prompt vive en src/analyzer/prompts/review.md
+    prompt_path = rev_root / "src" / "analyzer" / "prompts" / "review.md"
+    prompt_template = read_file(prompt_path)
+
+    if not prompt_template:
+        import sys
+        print(f"[warn] review prompt not found: {prompt_path}", file=sys.stderr)
+
     global_memory = read_file(data_dir / "standards" / "global.md")
 
     memory_file = SCOPE_MEMORY_FILES.get(scope)

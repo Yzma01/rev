@@ -7,11 +7,11 @@ REV_DATA="$REV_ROOT/data"
 source "$REV_ROOT/src/logger.sh"
 source "$REV_ROOT/src/router.sh"
 source "$REV_ROOT/src/scope.sh"
+source "$REV_ROOT/src/projects.sh"
 source "$REV_ROOT/src/commands/review.sh"
 source "$REV_ROOT/src/commands/setup.sh"
 source "$REV_ROOT/src/commands/update.sh"
 source "$REV_ROOT/src/commands/remove.sh"
-source "$REV_ROOT/src/projects.sh"
 
 FE=false
 BE=false
@@ -119,4 +119,3 @@ if [ "$SETUP" = true ]; then
 else
   run_review "$project" "${scopes[@]}"
 fi
-

@@ -9,6 +9,8 @@ mkdir -p "$REV_ROOT/data/standards"
 mkdir -p "$REV_ROOT/data/memories"
 mkdir -p "$REV_ROOT/data/cache"
 mkdir -p "$REV_ROOT/data/logs"
+mkdir -p "$REV_ROOT/data/reports"
+mkdir -p "$REV_ROOT/data/analytics"
 mkdir -p "$BIN_DIR"
 
 touch "$REV_ROOT/data/logs/rev.log"
