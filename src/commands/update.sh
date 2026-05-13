@@ -18,9 +18,20 @@ run_update() {
   mkdir -p "$REV_DATA/memories/$project"
 
   for scope in "${scopes[@]}"; do
-    create_memory_file "$project" "$scope"
+    local scope_key
+    case "$scope" in
+      front) scope_key="front" ;;
+      back)  scope_key="back"  ;;
+      db)    scope_key="db"    ;;
+      *)     scope_key="$scope" ;;
+    esac
 
-    local file="$REV_DATA/memories/$project/$scope.md"
+    local file="$REV_DATA/memories/$project/${scope_key}.md"
+
+    # Crear si no existe pero NO sobreescribir si ya existe
+    if [ ! -f "$file" ]; then
+      create_memory_file "$project" "$scope_key"
+    fi
 
     {
       echo ""
@@ -29,5 +40,6 @@ run_update() {
     } >> "$file"
 
     log_info "updated memory: $file"
+    log_info "rule: $message"
   done
 }

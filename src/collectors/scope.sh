@@ -96,12 +96,14 @@ collect_scope() {
 
   log_info "running Codex for $(scope_name "$scope")..."
 
+  # Sin pipe — agent.py escribe [info]/[warn]/[error] directo a stderr
+  # Los tracebacks de Python también llegan al terminal en vez de silenciarse
   python "$REV_ROOT/src/analyzer/agent.py" \
     --root "$REV_ROOT" \
     --repo-root "$repo_root" \
     --project "$project" \
     --scope "$(scope_name "$scope")" \
-    --model "${REV_MODEL:-}" 2>&1 | grep -E '^\[(info|warn|error)\]' >&2 || true
+    --model "${REV_MODEL:-}" || true
 
   local report="$output_dir/report.md"
 

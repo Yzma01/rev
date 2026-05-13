@@ -28,7 +28,7 @@ def extract_report_from_stderr(stderr: str) -> tuple[str, str, int | None]:
     tokens: int | None = None
     tokens_match = re.search(r"^tokens used\s*\n(\d[\d\s]*)", stderr, re.MULTILINE)
     if tokens_match:
-        tokens = int(tokens_match.group(1).replace(" ", ""))
+        tokens = int(tokens_match.group(1).replace(" ", "").replace("\xa0", "").replace("\u202f", ""))
 
     # Respuesta del modelo: entre "codex\n" y "tokens used" (o fin)
     match = re.search(
@@ -43,13 +43,21 @@ def extract_report_from_stderr(stderr: str) -> tuple[str, str, int | None]:
         report = ""
         leftover = stderr
 
-    # Eliminar el echo del prompt (bloque 'user\n...')
-    leftover = re.sub(
-        r"^user\s*\n.*?(?=^(?:codex|tokens used|ERROR)|\Z)",
-        "",
-        leftover,
-        flags=re.MULTILINE | re.DOTALL,
-    ).strip()
+    # Eliminar el echo del prompt buscando anclas explícitas
+    _user_m  = re.search(r'^user\s*$',        leftover, re.MULTILINE)
+    _codex_m = re.search(r'^codex\s*$',       leftover, re.MULTILINE)
+    _tok_m   = re.search(r'^tokens used\s*$', leftover, re.MULTILINE)
+    if _user_m:
+        _end = None
+        if _codex_m and _codex_m.start() > _user_m.start():
+            _end = _codex_m.start()
+        elif _tok_m and _tok_m.start() > _user_m.start():
+            _end = _tok_m.start()
+        leftover = (
+            (leftover[:_user_m.start()] + leftover[_end:]).strip()
+            if _end is not None
+            else leftover[:_user_m.start()].strip()
+        )
 
     # Eliminar la línea "tokens used\nN" del leftover (ya la capturamos)
     leftover = re.sub(r"^tokens used\s*\n[\d\s]+", "", leftover, flags=re.MULTILINE).strip()
@@ -101,7 +109,7 @@ def run_codex(repo_root: Path, context_file: Path, output_file: Path, model: str
         tokens: int | None = None
         tokens_match = re.search(r"^tokens used\s*\n(\d[\d\s]*)", stderr, re.MULTILINE)
         if tokens_match:
-            tokens = int(tokens_match.group(1).replace(" ", ""))
+            tokens = int(tokens_match.group(1).replace(" ", "").replace("\xa0", "").replace("\u202f", ""))
     else:
         report_content, leftover_stderr, tokens = extract_report_from_stderr(stderr)
 

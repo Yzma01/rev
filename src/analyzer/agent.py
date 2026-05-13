@@ -121,7 +121,12 @@ def record_token_usage(
     timestamp: str,
 ) -> None:
     """Agrega una línea JSONL al registro de tokens de este proyecto/scope."""
-    analytics_dir = analytics_base / project / scope
+    # Separar por año y mes para facilitar análisis histórico
+    ts_dt = datetime.fromisoformat(timestamp)
+    year  = ts_dt.strftime("%Y")
+    month = ts_dt.strftime("%m")
+
+    analytics_dir = analytics_base / project / scope / year / month
     analytics_dir.mkdir(parents=True, exist_ok=True)
 
     record = {
@@ -232,7 +237,12 @@ def main() -> None:
     report_content, stderr_content, tokens = parse_raw_output(raw_text)
 
     if stderr_content:
-        print(f"[warn] codex stderr:\n{stderr_content}", file=sys.stderr)
+        # Truncar si es muy largo (probablemente es el echo del prompt)
+        if len(stderr_content) > 500:
+            preview = stderr_content[:300].strip()
+            print(f"[warn] codex stderr (truncated):\n{preview}\n...", file=sys.stderr)
+        else:
+            print(f"[warn] codex stderr:\n{stderr_content}", file=sys.stderr)
 
     if not report_content:
         print("[error] codex produced no report content", file=sys.stderr)
@@ -248,10 +258,10 @@ def main() -> None:
     slug = build_slug(context_text, args.scope)
     now = datetime.now(tz=timezone.utc)
     ts_str = now.strftime("%Y-%m-%d_%H%M%S")
-    run_dir = reports_base / args.project / args.scope / f"{ts_str}_{slug}"
+    run_dir = reports_base / args.project / args.scope / now.strftime("%Y") / now.strftime("%m") / f"{ts_str}_{slug}"
     run_dir.mkdir(parents=True, exist_ok=True)
 
-    latest = reports_base / args.project / args.scope / "latest"
+    latest = reports_base / args.project / args.scope / "latest"  # apunta siempre al run más reciente sin importar el mes
     try:
         if latest.is_symlink() or latest.exists():
             latest.unlink()
@@ -288,8 +298,8 @@ def main() -> None:
     tokens_str = f"{tokens:,}" if tokens is not None else "unknown"
     print(f"[info] report: {run_dir}/report.md", file=sys.stderr)
     print(f"[info] json:   {run_dir}/report.json", file=sys.stderr)
-    print(f"[info] tokens: {tokens_str} → data/analytics/{args.project}/{args.scope}/tokens.jsonl", file=sys.stderr)
-    print(f"[info] latest: {run_dir.parent}/latest", file=sys.stderr)
+    print(f"[info] tokens: {tokens_str} → data/analytics/{args.project}/{args.scope}/{now.strftime('%Y/%m')}/tokens.jsonl", file=sys.stderr)
+    print(f"[info] latest: {reports_base / args.project / args.scope}/latest", file=sys.stderr)
 
 
 if __name__ == "__main__":
